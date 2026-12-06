@@ -19,7 +19,7 @@ The entrypoint deterministically copies `entry.png` to `/output/entry.png`. To r
 python make_image.py
 ```
 
-The artwork is drawn at 2048x2048 and reduced to 1024x1024, then quantised to a 256-colour palette; the final PNG is about 173 KB. The v5 redraw darkens and bolds every small label, shortens all small-card headlines to two complete lines, adds connecting ground lines, roads, skylines, water and people to the 13 scenes, and verifies legibility at a simulated 250% browser zoom.
+The artwork is drawn at 2048x2048, reduced to 1024x1024 and saved as a true-colour RGB PNG (about 540 KB, well under the 1 MiB limit). No 256-colour quantisation is used: that step caused banding and soft edges when the image was zoomed. The v5 redraw darkens and bolds every small label, shortens all small-card headlines to two complete lines, adds connecting ground lines, roads, skylines, water and people to the 13 scenes, and verifies legibility at a simulated 250% browser zoom.
 
 ---
 

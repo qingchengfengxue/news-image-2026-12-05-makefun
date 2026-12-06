@@ -554,7 +554,5 @@ text(1012, 997, "A record, not a forecast · compiled 6 Dec from 5 Dec reports",
      9, True, GOLD, "ra")
 
 front = surface.resize((1024, 1024), Image.Resampling.LANCZOS)
-palette = front.quantize(colors=256, method=Image.Quantize.MEDIANCUT,
-                         dither=Image.Dither.NONE)
-palette.save(DEST, optimize=True)
+front.save(DEST, optimize=True, compress_level=9)
 print(DEST)

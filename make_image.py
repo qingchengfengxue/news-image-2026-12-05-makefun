@@ -1,36 +1,43 @@
-"""Draw the 5 December 2026 world-news front page.
+"""Second draft of the 5 December 2026 world-news front page.
 
-This generator is written for this competition session.  It paints on a
-2048x2048 canvas and downsamples to the required 1024x1024 PNG.  The final
-image carries 34 dated stories, a UTC clock, a pin map, an explicit date
-screen and a source-status key so that it can be read without a news feed.
+Editorial target: a calm, clearly tiered newspaper page that names the day,
+covers the day's consequential stories across regions, and stays legible when
+the judge sees it small.  Drawn at 2048x2048, reduced to 1024x1024 and
+palette-quantised.  The 13 scenes and the map are drawn with PIL primitives;
+no external artwork is used.
 """
 
+import json
+import os
 from PIL import Image, ImageDraw, ImageFont
 
 SCALE = 2
 EDGE = 1024 * SCALE
 DEST = "F:/workbudy/2026-12-03-11-02-47/news-image-2026-12-05-makefun/entry.png"
+MAP_DATA = "F:/workbudy/2026-12-03-11-02-47/world110m.geojson"
 
-REGULAR = "C:/Windows/Fonts/segoeui.ttf"
-BOLD = "C:/Windows/Fonts/segoeuib.ttf"
+SANS = "C:/Windows/Fonts/segoeui.ttf"
+SANS_BOLD = "C:/Windows/Fonts/segoeuib.ttf"
+SERIF = "C:/Windows/Fonts/georgia.ttf"
+SERIF_BOLD = "C:/Windows/Fonts/georgiab.ttf"
 
 NAVY = (13, 30, 52)
 NAVY_2 = (23, 50, 79)
-PAPER = (245, 241, 231)
-PANEL = (253, 249, 240)
-INK = (24, 32, 44)
-MUTED = (101, 111, 122)
-RULE = (203, 197, 182)
-RED = (203, 68, 55)
-TEAL = (15, 138, 132)
-GOLD = (232, 181, 72)
-BLUE = (53, 104, 169)
-PURPLE = (126, 87, 158)
-GREEN = (39, 132, 94)
-SKY = (78, 150, 192)
-SAND = (218, 188, 133)
-FADE = (177, 195, 213)
+PAPER = (246, 242, 232)
+PANEL = (254, 250, 242)
+INK = (25, 32, 43)
+MUTED = (99, 108, 119)
+RULE = (204, 198, 183)
+RED = (199, 63, 52)
+TEAL = (14, 136, 128)
+GOLD = (229, 178, 68)
+BLUE = (52, 102, 167)
+PURPLE = (125, 85, 156)
+GREEN = (35, 132, 91)
+SKY = (76, 149, 191)
+SAND = (216, 186, 131)
+FADE = (180, 197, 214)
+PEACH = (250, 234, 224)
 
 surface = Image.new("RGB", (EDGE, EDGE), PAPER)
 brush = ImageDraw.Draw(surface)
@@ -40,8 +47,9 @@ def px(value):
     return int(round(value * SCALE))
 
 
-def font(size, heavy=False):
-    return ImageFont.truetype(BOLD if heavy else REGULAR, px(size))
+def face(size, heavy=False, serif=False):
+    path = (SERIF_BOLD if heavy else SERIF) if serif else (SANS_BOLD if heavy else SANS)
+    return ImageFont.truetype(path, px(size))
 
 
 def block(x0, y0, x1, y1, fill=None, outline=None, width=1, radius=0):
@@ -53,8 +61,8 @@ def block(x0, y0, x1, y1, fill=None, outline=None, width=1, radius=0):
         brush.rectangle(bounds, fill=fill, outline=outline, width=px(width))
 
 
-def label(x, y, value, size=10, heavy=False, color=INK, anchor=None):
-    brush.text((px(x), px(y)), value, font=font(size, heavy),
+def text(x, y, value, size=10, heavy=False, color=INK, anchor=None, serif=False):
+    brush.text((px(x), px(y)), value, font=face(size, heavy, serif),
                fill=color, anchor=anchor)
 
 
@@ -75,11 +83,11 @@ def dot(cx, cy, radius, fill, outline=None, width=1):
                   fill=fill, outline=outline, width=px(width))
 
 
-def lines_of(value, face, max_width):
+def lines_of(value, font_face, max_width):
     result, current = [], ""
     for word in value.split():
         trial = word if not current else current + " " + word
-        if brush.textbbox((0, 0), trial, font=face)[2] <= px(max_width):
+        if brush.textbbox((0, 0), trial, font=font_face)[2] <= px(max_width):
             current = trial
         else:
             if current:
@@ -91,235 +99,292 @@ def lines_of(value, face, max_width):
 
 
 def para(x, y, value, max_width, size=9, color=MUTED, heavy=False, gap=1):
-    face = font(size, heavy)
-    for row in lines_of(value, face, max_width):
-        label(x, y, row, size, heavy, color)
+    font_face = face(size, heavy)
+    for row in lines_of(value, font_face, max_width):
+        text(x, y, row, size, heavy, color)
         y += size + gap
     return y
 
 
 def tag(x, y, value, color, width=None, size=8):
-    face = font(size, True)
-    measured = brush.textbbox((0, 0), value, font=face)[2] / SCALE
+    font_face = face(size, True)
+    measured = brush.textbbox((0, 0), value, font=font_face)[2] / SCALE
     width = width or measured + 12
-    block(x, y, x + width, y + 17, color, radius=5)
-    label(x + width / 2, y + 8.5, value, size, True, PAPER, "mm")
+    block(x, y, x + width, y + 17, color, radius=4)
+    text(x + width / 2, y + 8.5, value, size, True, PAPER, "mm")
 
 
-def scene_frame(x, y, w, h, accent, number, kicker, status, headline,
-                detail, source, why=None):
-    block(x, y, x + w, y + h, PANEL, RULE, 1, 9)
-    block(x, y, x + w, y + 4, accent, radius=2)
-    dot(x + 19, y + 21, 11, accent)
-    label(x + 19, y + 21, str(number), 11, True, PAPER, "mm")
-    label(x + 35, y + 14, kicker, 9, True, accent)
-    tag(x + w - 12, y + 10, status, accent)
-    return y + 35
+# ---- shared illustration vocabulary --------------------------------------
+
+def smoke(x, y, sizes, color=(74, 82, 88)):
+    for dx, dy, r in sizes:
+        dot(x + dx, y + dy, r, color)
 
 
-def big_card(x, y, w, h, art, accent, number, kicker, status,
-             headline, detail, source, why):
-    art(x + 9, y + 9, w - 18, 56)
-    label(x + 10, y + 70, kicker, 10, True, accent)
-    top = y + 84
-    for row in lines_of(headline, font(17, True), w - 20)[:2]:
-        label(x + 10, top, row, 17, True, INK)
-        top += 19
-    top = para(x + 10, top + 3, detail, w - 20, 9, MUTED, gap=1)
-    label(x + 10, y + h - 35, "WHY IT MATTERS  " + why, 8, True, accent)
-    label(x + 10, y + h - 17, source, 8, False, MUTED)
-    tag(x + w - 76, y + h - 24, status, accent, width=66)
+def people(x, y, count, color=INK):
+    for i in range(count):
+        dot(x + i * 11, y, 2, color)
+        stroke([(x + i * 11, y + 2), (x + i * 11, y + 8)], color, 2)
 
 
-def small_card(x, y, w, h, art, accent, number, kicker, status,
-               headline, detail, source):
-    art(x + 7, y + 7, w - 14, 56)
-    label(x + 9, y + 68, kicker, 9, True, accent)
-    top = y + 80
-    for row in lines_of(headline, font(14, True), w - 18)[:2]:
-        label(x + 9, top, row, 14, True, INK)
-        top += 16
-    para(x + 9, top + 3, detail, w - 18, 9, MUTED, gap=1)
-    label(x + 9, y + h - 15, source, 8, True, accent)
-
-
-# ---- twelve small illustrations, drawn from simple shapes -----------------
+# ---- scene drawings -------------------------------------------------------
 
 def art_ukraine(x, y, w, h):
-    block(x, y, x + w, y + h, (59, 84, 113))
+    block(x, y, x + w, y + h, (58, 81, 110))
     for i in range(5):
-        bx = x + 10 + i * 46
-        block(bx, y + 18, bx + 34, y + 52, (37, 58, 84))
+        bx = x + 8 + i * 45
+        top = y + 10 + (i % 2) * 8
+        block(bx, top, bx + 35, y + 48, (36, 56, 82), INK, 1)
         for r in range(3):
             for c in range(2):
-                block(bx + 6 + c * 14, y + 23 + r * 10,
-                      bx + 12 + c * 14, y + 28 + r * 10, GOLD)
-    shape([(x + 150, y + 52), (x + 180, y + 20), (x + 214, y + 52)], (92, 108, 127))
-    block(x + 168, y + 40, x + 196, y + 54), block(x + 168, y + 40, x + 196, y + 54)
-    block(x + 168, y + 40, x + 196, y + 54, (28, 47, 67))
-    block(x, y + 52, x + w, y + h, (61, 130, 162))
-    stroke([(x + 20, y + 55), (x + 50, y + 50), (x + 84, y + 56)], (208, 232, 240), 2)
-    tag(x + w - 80, y + 6, "12 KILLED", RED, width=70)
+                if (i + r + c) % 4:
+                    block(bx + 6 + c * 14, top + 5 + r * 10,
+                          bx + 12 + c * 14, top + 10 + r * 10, GOLD)
+    stroke([(x + 156, y + 45), (x + 182, y + 18), (x + 208, y + 45)], (96, 111, 130), 1)
+    smoke(x + 170, y + 14, [(6, 4, 5), (14, -4, 7), (24, 2, 5)], (60, 68, 74))
+    shape([(x + 196, y + 34), (x + 214, y + 16), (x + 232, y + 34)], (128, 143, 158), INK, 1)
+    block(x, y + 46, x + w, y + h, (55, 123, 157))
+    for i in range(5):
+        stroke([(x + 6 + i * 48, y + 52), (x + 22 + i * 48, y + 49),
+                (x + 42 + i * 48, y + 53)], (211, 233, 239), 1)
+    stroke([(x + 150, y + 51), (x + 186, y + 56)], (39, 58, 70), 2)
+    tag(x + 8, y + 5, "12 KILLED", RED, width=70)
 
 
 def art_mine(x, y, w, h):
-    block(x, y, x + w, y + h, (211, 171, 116))
-    shape([(x, y + 40), (x + 70, y + 12), (x + 150, y + 42), (x + w, y + 18), (x + w, y + h), (x, y + h)], (196, 153, 101))
-    for i in range(3):
-        bx = x + 20 + i * 80
-        block(bx, y + 24, bx + 62, y + 48, PAPER, INK, 1, 3)
-        stroke([(bx, y + 24), (bx + 31, y + 12), (bx + 62, y + 24)], (139, 104, 69), 2)
-    stroke([(x + 196, y + 50), (x + 226, y + 26), (x + 256, y + 50)], INK, 3)
-    dot(x + 226, y + 26, 4, INK)
-    tag(x + w - 104, y + 6, "8 HOSTAGES DEAD", RED, width=94)
+    block(x, y, x + w, y + h, (207, 167, 112))
+    shape([(x, y + 42), (x + 62, y + 14), (x + 120, y + 38),
+           (x + 190, y + 12), (x + w, y + 34), (x + w, y + h), (x, y + h)],
+          (190, 147, 96))
+    for i in range(4):
+        bx = x + 12 + i * 60
+        block(bx, y + 26, bx + 46, y + 47, PAPER, INK, 1, 2)
+        stroke([(bx, y + 26), (bx + 23, y + 16), (bx + 46, y + 26)], (139, 104, 69), 1)
+    smoke(x + 116, y + 22, [(0, 0, 6), (10, -8, 8), (22, -14, 6)], (79, 78, 74))
+    stroke([(x + 202, y + 48), (x + 230, y + 22), (x + 258, y + 48)], INK, 3)
+    dot(x + 230, y + 22, 4, INK)
+    people(x + 176, y + 45, 3, (69, 62, 55))
+    tag(x + 8, y + 5, "8 HOSTAGES DEAD", RED, width=94)
 
 
 def art_fort(x, y, w, h):
-    block(x, y, x + w, y + h, (176, 174, 163))
-    block(x + 10, y + 20, x + w - 10, y + h, (143, 144, 136), INK, 1)
-    for i in range(6):
-        block(x + 16 + i * 47, y + 12, x + 38 + i * 47, y + 24, (143, 144, 136), INK, 1)
-    block(x + w // 2 - 34, y + 30, x + w // 2 + 34, y + h, (111, 115, 112), INK, 1)
-    label(x + w // 2, y + 36, "FORT HOOD · TEXAS", 9, True, (242, 239, 229), "mm")
-    tag(x + w - 110, y + 6, "FIRST SINCE 1961", RED, width=100)
+    block(x, y, x + w, y + h, (169, 170, 160))
+    block(x + 6, y + 22, x + w - 6, y + h, (137, 140, 133), INK, 1)
+    for i in range(7):
+        block(x + 10 + i * 42, y + 14, x + 32 + i * 42, y + 24,
+              (137, 140, 133), INK, 1)
+    for i in range(3):
+        block(x + 12 + i * 92, y + 30, x + 44 + i * 92, y + 44, (106, 110, 106), INK, 1)
+    block(x + w // 2 - 38, y + 28, x + w // 2 + 38, y + h, (106, 110, 106), INK, 1)
+    text(x + w // 2, y + 34, "FORT HOOD · TEXAS", 9, True, (244, 240, 231), "mm")
+    stroke([(x + w - 44, y + 26), (x + w - 44, y + 8)], INK, 2)
+    block(x + w - 44, y + 8, x + w - 14, y + 20, RED)
+    tag(x + 8, y + 5, "FIRST SINCE 1961", RED, width=100)
 
 
 def art_flood(x, y, w, h):
-    block(x, y, x + w, y + h, (166, 195, 204))
-    for i in range(3):
-        tx = x + 10 + i * 48
-        shape([(tx, y + 34), (tx + 20, y + 14), (tx + 42, y + 34)], PAPER, INK, 1)
-        block(tx, y + 34, tx + 42, y + 50, PAPER, INK, 1)
-    block(x, y + 49, x + w, y + h, (57, 126, 158))
+    block(x, y, x + w, y + h, (165, 194, 204))
     for i in range(4):
-        stroke([(x + 6 + i * 38, y + 55), (x + 22 + i * 38, y + 51),
-                (x + 38 + i * 38, y + 55)], (211, 232, 238), 1)
-    tag(x + w - 82, y + 5, "CAMPS FLOODED", RED, width=72)
+        tx = x + 4 + i * 46
+        shape([(tx, y + 32), (tx + 21, y + 12), (tx + 42, y + 32)], PAPER, INK, 1)
+        block(tx, y + 32, tx + 42, y + 48, PAPER, INK, 1)
+        stroke([(tx + 8, y + 48), (tx + 8, y + 40), (tx + 16, y + 40)], (76, 116, 137), 1)
+    for i in range(6):
+        stroke([(x + 4 + i * 30, y + 8), (x + 10 + i * 30, y + 14)], (219, 233, 238), 1)
+    block(x, y + 48, x + w, y + h, (52, 121, 154))
+    for i in range(5):
+        stroke([(x + 4 + i * 32, y + 54), (x + 20 + i * 32, y + 50),
+                (x + 36 + i * 32, y + 54)], (207, 230, 237), 1)
+    tag(x + 8, y + 5, "CAMPS FLOODED", RED, width=78)
 
 
 def art_wedding(x, y, w, h):
-    block(x, y, x + w, y + h, (204, 176, 135))
-    stroke([(x, y + 38), (x + w, y + 38)], (123, 99, 72), 2)
-    block(x + 14, y + 24, x + 62, y + 38, PAPER, INK, 1, 2)
-    dot(x + 24, y + 40, 4, INK)
-    dot(x + 52, y + 40, 4, INK)
-    shape([(x + 95, y + 32), (x + 112, y + 8), (x + 130, y + 32)], (74, 74, 78))
-    for r in (7, 13):
-        dot(x + 120, y + 18, r, (170, 94, 63))
-    tag(x + w - 70, y + 5, "35 KILLED", RED, width=60)
+    block(x, y, x + w, y + h, (203, 176, 136))
+    stroke([(x, y + 40), (x + w, y + 40)], (124, 99, 71), 2)
+    block(x + 8, y + 24, x + 58, y + 40, PAPER, INK, 1, 2)
+    dot(x + 20, y + 40, 4, INK)
+    dot(x + 48, y + 40, 4, INK)
+    smoke(x + 112, y + 20, [(0, 0, 7), (14, -8, 10), (28, -3, 7)], (83, 80, 77))
+    shape([(x + 90, y + 34), (x + 108, y + 10), (x + 130, y + 34)], (72, 72, 76))
+    stroke([(x + 150, y + 44), (x + 170, y + 32)], INK, 2)
+    people(x + 162, y + 45, 3, (73, 67, 60))
+    tag(x + 8, y + 5, "35 KILLED", RED, width=66)
 
 
 def art_missile(x, y, w, h):
-    block(x, y, x + w, y + h, (22, 45, 72))
-    for i in range(9):
-        dot(x + 12 + i * 24, y + 10 + (i * 7) % 30, 1, (191, 210, 226))
-    stroke([(x + 12, y + 48), (x + 60, y + 22), (x + 116, y + 34),
-            (x + 172, y + 12)], GOLD, 3)
-    dot(x + 172, y + 12, 5, RED)
-    tag(x + 8, y + 5, "INTERCEPTED", TEAL, width=82)
+    block(x, y, x + w, y + h, (22, 44, 70))
+    for i in range(14):
+        dot(x + 8 + (i * 29) % (w - 16), y + 6 + (i * 17) % (h - 12), 1, (191, 210, 226))
+    for i in range(4):
+        block(x + 10 + i * 52, y + 38, x + 44 + i * 52, y + h, (30, 54, 80))
+    stroke([(x + 10, y + 48), (x + 60, y + 20), (x + 122, y + 32),
+            (x + 184, y + 12)], GOLD, 3)
+    dot(x + 184, y + 12, 5, RED)
+    shape([(x + 196, y + 12), (x + 206, y + 5), (x + 216, y + 12)], PAPER)
+    tag(x + 8, y + 5, "INTERCEPTED", RED, width=82)
 
 
 def art_tankers(x, y, w, h):
-    block(x, y, x + w, y + h, (66, 113, 143))
-    block(x, y + 38, x + w, y + h, (38, 84, 119))
+    block(x, y, x + w, y + h, (65, 112, 141))
+    block(x, y + 38, x + w, y + h, (37, 84, 119))
     for i in range(3):
-        bx = x + 12 + i * 52
-        block(bx, y + 24, bx + 42, y + 40, (226, 219, 199), INK, 1, 2)
-        shape([(bx + 10, y + 24), (bx + 22, y + 12), (bx + 34, y + 24)], RED)
-    shape([(x + 160, y + 24), (x + 176, y + 4), (x + 198, y + 24)], (150, 93, 65))
+        bx = x + 8 + i * 52
+        block(bx, y + 24, bx + 44, y + 40, (226, 220, 201), INK, 1, 2)
+        stroke([(bx + 8, y + 24), (bx + 22, y + 12), (bx + 36, y + 24)], RED, 2)
+    smoke(x + 158, y + 18, [(0, 0, 8), (14, -8, 11), (28, -2, 8)], (142, 91, 65))
+    for i in range(5):
+        stroke([(x + 4 + i * 44, y + 46), (x + 20 + i * 44, y + 43),
+                (x + 38 + i * 44, y + 46)], (113, 159, 187), 1)
     tag(x + 8, y + 5, "IRAN'S CLAIM", RED, width=88)
 
 
 def art_marbles(x, y, w, h):
-    block(x, y, x + w, y + h, (201, 199, 187))
-    block(x + 16, y + 10, x + 74, y + 50, (61, 104, 160), INK, 1, 6)
-    block(x + 20, y + 15, x + 70, y + 29, PAPER, radius=3)
-    dot(x + 45, y + 22, 5, RED)
-    dot(x + 34, y + 40, 4, GOLD)
-    dot(x + 56, y + 40, 4, TEAL)
-    stroke([(x + 96, y + 34), (x + 130, y + 18), (x + 168, y + 34)], GREEN, 3)
-    tag(x + w - 82, y + 5, "MARBLE VOTE", TEAL, width=72)
+    block(x, y, x + w, y + h, (200, 199, 188))
+    block(x + 8, y + 10, x + 66, y + 48, (60, 103, 159), INK, 1, 6)
+    block(x + 12, y + 15, x + 62, y + 28, PAPER, radius=3)
+    dot(x + 37, y + 21, 5, RED)
+    dot(x + 25, y + 39, 4, GOLD)
+    dot(x + 49, y + 39, 4, TEAL)
+    for i in range(3):
+        bx = x + 86 + i * 46
+        block(bx, y + 22, bx + 32, y + 48, (214, 211, 199), INK, 1, 3)
+        dot(bx + 16, y + 30, 4, (RED, TEAL, GOLD)[i])
+    stroke([(x + 84, y + 50), (x + 160, y + 50)], (126, 124, 118), 2)
+    tag(x + 8, y + 5, "MARBLE VOTE", RED, width=78)
 
 
 def art_convoy(x, y, w, h):
-    block(x, y, x + w, y + h, (199, 205, 201))
-    block(x, y + 36, x + w, y + h, (146, 153, 152))
+    block(x, y, x + w, y + h, (196, 202, 198))
+    block(x, y + 36, x + w, y + h, (143, 150, 149))
     for i in range(2):
-        bx = x + 20 + i * 82
-        block(bx, y + 22, bx + 56, y + 40, (226, 226, 220), INK, 1, 3)
+        bx = x + 12 + i * 80
+        block(bx, y + 22, bx + 58, y + 40, (226, 227, 220), INK, 1, 3)
+        block(bx + 10, y + 25, bx + 24, y + 33, SKY)
         dot(bx + 14, y + 40, 4, INK)
-        dot(bx + 44, y + 40, 4, INK)
-    for dx, dy in ((118, 10), (138, 22), (158, 8)):
+        dot(bx + 46, y + 40, 4, INK)
+    for dx, dy in ((112, 10), (134, 22), (156, 8)):
         shape([(x + dx, y + dy), (x + dx + 7, y + dy + 9),
-               (x + dx + 13, y + dy)], (95, 91, 86))
-    tag(x + 8, y + 5, "CONVOY HIT", RED, width=74)
+               (x + dx + 13, y + dy)], (91, 87, 82))
+    stroke([(x + 180, y + 44), (x + 196, y + 30)], INK, 2)
+    tag(x + 8, y + 5, "CONVOY HIT", RED, width=76)
 
 
 def art_probe(x, y, w, h):
-    block(x, y, x + w, y + h, (18, 32, 58))
-    for i in range(12):
-        dot(x + 8 + (i * 31) % (w - 16), y + 6 + (i * 17) % (h - 12), 1, PAPER)
-    dot(x + 34, y + 28, 16, (130, 134, 137))
-    stroke([(x + 54, y + 38), (x + 120, y + 14)], GOLD, 3)
-    block(x + 114, y + 8, x + 146, y + 20, GOLD, radius=2)
-    tag(x + w - 96, y + 5, "FIRST SAMPLES", BLUE, width=86)
+    block(x, y, x + w, y + h, (17, 31, 56))
+    for i in range(16):
+        dot(x + 6 + (i * 31) % (w - 12), y + 5 + (i * 17) % (h - 10), 1, PAPER)
+    dot(x + 32, y + 30, 17, (130, 134, 137))
+    stroke([(x + 44, y + 22), (x + 52, y + 18)], (99, 103, 107), 1)
+    stroke([(x + 52, y + 38), (x + 118, y + 14)], GOLD, 3)
+    block(x + 112, y + 8, x + 148, y + 20, GOLD, radius=2)
+    block(x + 124, y + 3, x + 138, y + 9, GOLD, radius=2)
+    tag(x + 8, y + 5, "FIRST SAMPLES", RED, width=88)
 
 
 def art_bus(x, y, w, h):
-    block(x, y, x + w, y + h, (196, 202, 206))
-    block(x, y + 38, x + w, y + h, (137, 143, 146))
-    block(x + 12, y + 12, x + 92, y + 40, (226, 174, 50), INK, 1, 4)
-    block(x + 112, y + 20, x + 156, y + 40, (209, 74, 62), INK, 1, 4)
-    dot(x + 32, y + 40, 5, INK)
+    block(x, y, x + w, y + h, (193, 200, 204))
+    block(x, y + 38, x + w, y + h, (135, 142, 145))
+    block(x + 8, y + 12, x + 92, y + 40, (225, 172, 50), INK, 1, 4)
+    for i in range(4):
+        block(x + 14 + i * 20, y + 17, x + 28 + i * 20, y + 28, SKY)
+    block(x + 108, y + 20, x + 154, y + 40, (205, 72, 60), INK, 1, 4)
+    dot(x + 26, y + 40, 5, INK)
     dot(x + 74, y + 40, 5, INK)
-    stroke([(x + 98, y + 30), (x + 110, y + 26)], RED, 2)
-    tag(x + w - 72, y + 5, "10 KILLED", RED, width=62)
+    dot(x + 122, y + 40, 4, INK)
+    stroke([(x + 96, y + 30), (x + 110, y + 26)], RED, 3)
+    tag(x + 8, y + 5, "10 KILLED", RED, width=66)
 
 
 def art_football(x, y, w, h):
-    block(x, y, x + w, y + h, (47, 126, 79))
-    stroke([(x + 8, y + 6), (x + w - 8, y + 6),
-            (x + w - 8, y + h - 4), (x + 8, y + h - 4), (x + 8, y + 6)], (228, 238, 225), 1)
-    stroke([(x + w / 2, y + 6), (x + w / 2, y + h - 4)], (228, 238, 225), 1)
-    block(x + 18, y + 16, x + 42, y + 42, None, (228, 238, 225), 1)
-    dot(x + 112, y + 28, 6, PAPER)
-    tag(x + 8, y + 5, "CHE 3-0 LIV", TEAL, width=82)
+    block(x, y, x + w, y + h, (45, 124, 77))
+    stroke([(x + 6, y + 5), (x + w - 6, y + 5),
+            (x + w - 6, y + h - 3), (x + 6, y + h - 3), (x + 6, y + 5)], (226, 237, 224), 1)
+    stroke([(x + w / 2, y + 5), (x + w / 2, y + h - 3)], (226, 237, 224), 1)
+    block(x + 14, y + 14, x + 40, y + 42, None, (226, 237, 224), 1)
+    for i in range(3):
+        dot(x + 62 + i * 34, y + 26, 4, (227, 230, 222))
+        stroke([(x + 62 + i * 34, y + 30), (x + 62 + i * 34, y + 40)], (227, 230, 222), 2)
+    dot(x + 172, y + 18, 4, PAPER)
+    tag(x + 8, y + 5, "CHE 3-0 LIV", RED, width=80)
 
 
 def art_pole(x, y, w, h):
-    block(x, y, x + w, y + h, (28, 33, 42))
-    block(x, y + 40, x + w, y + h, (61, 66, 74))
-    shape([(x + 24, y + 34), (x + 60, y + 22), (x + 150, y + 34),
-           (x + 136, y + 44), (x + 38, y + 44)], BLUE)
-    dot(x + 48, y + 44, 6, INK)
-    dot(x + 130, y + 44, 6, INK)
-    tag(x + w - 60, y + 5, "POLE P1", TEAL, width=50)
+    block(x, y, x + w, y + h, (27, 32, 41))
+    for i in range(4):
+        block(x + 8 + i * 62, y + 8, x + 24 + i * 62, y + 28, (41, 48, 60))
+    block(x, y + 40, x + w, y + h, (58, 64, 73))
+    shape([(x + 18, y + 34), (x + 60, y + 22), (x + 154, y + 34),
+           (x + 140, y + 45), (x + 32, y + 45)], BLUE)
+    dot(x + 44, y + 45, 6, INK)
+    dot(x + 132, y + 45, 6, INK)
+    block(x + 150, y + 8, x + 178, y + 22, GOLD, radius=2)
+    text(x + 164, y + 15, "P1", 9, True, NAVY, "mm")
+    tag(x + 8, y + 5, "POLE POSITION", RED, width=90)
+
+
+# ---- card frames ----------------------------------------------------------
+
+def big_card(x, y, w, h, art, accent, number, kicker, status,
+             headline, detail, source, why):
+    art(x + 8, y + 8, w - 16, 58)
+    tag(x + w - 78, y + 12, status, accent, width=68)
+    dot(x + 18, y + 71, 9, accent)
+    text(x + 18, y + 71, str(number), 10, True, PAPER, "mm")
+    text(x + 32, y + 66, kicker, 9, True, accent)
+    top = y + 84
+    for row in lines_of(headline, face(19, True, True), w - 20)[:2]:
+        text(x + 10, top, row, 19, True, INK, serif=True)
+        top += 21
+    top = para(x + 10, top + 2, detail, w - 20, 9, MUTED, gap=1)
+    block(x + 8, y + h - 40, x + w - 8, y + h - 22, PEACH, radius=3)
+    text(x + 12, y + h - 37, "Why it matters  ", 9, True, RED)
+    text(x + 88, y + h - 37, why, 9, False, INK)
+    text(x + 10, y + h - 15, source, 8, True, MUTED)
+
+
+def small_card(x, y, w, h, art, accent, number, kicker, status,
+               headline, detail, source):
+    global brush
+    scene_w, scene_h = w - 14, 56
+    tile = Image.new("RGB", (px(scene_w), px(scene_h)), PAPER)
+    main_brush = brush
+    brush = ImageDraw.Draw(tile)
+    art(0, 0, scene_w, scene_h)
+    brush = main_brush
+    surface.paste(tile, (px(x + 7), px(y + 7)))
+    tag(x + w - 73, y + 42, status, accent, width=63, size=7)
+    dot(x + 16, y + 69, 8, accent)
+    text(x + 16, y + 69, str(number), 9, True, PAPER, "mm")
+    text(x + 28, y + 64, kicker, 8, True, accent)
+    top = y + 79
+    for row in lines_of(headline, face(15, True, True), w - 18)[:2]:
+        text(x + 9, top, row, 15, True, INK, serif=True)
+        top += 17
+    para(x + 9, top + 2, detail, w - 18, 9, MUTED, gap=1)
+    text(x + 9, y + h - 14, source, 8, True, accent)
 
 
 # ---- masthead ------------------------------------------------------------
 
 block(0, 0, 1024, 96, NAVY)
-label(10, 8, "The world in one day · every story happened or was first reported on Sat 5 Dec 2026 · times UTC",
-      10, False, FADE)
+text(10, 8, "The world in one day · every story happened or was first reported on Sat 5 Dec 2026 · times UTC",
+     10, False, FADE)
 date_x = 10
-date_face = font(54, True)
 for piece, hue in (("Saturday", PAPER), (" 5 December", GOLD), (" 2026", PAPER)):
-    label(date_x, 24, piece, 54, True, hue)
-    date_x += brush.textbbox((0, 0), piece, font=date_face)[2] / SCALE
-label(12, 82, "Russian strikes kill 12 in Ukraine  ·  Pakistan mine siege ends  ·  Fort Hood gunman executed",
-      14, False, (211, 224, 237))
-block(780, 8, 1012, 80, NAVY_2, GOLD, 2, 6)
-label(896, 18, "34 STORIES", 19, True, GOLD, "mm")
-label(896, 40, "6 continents + space", 11, False, PAPER, "mm")
-label(896, 59, "12 fields · all dated 5 Dec", 10, False, FADE, "mm")
-
-# ---- six headline figures ------------------------------------------------
+    text(date_x, 24, piece, 55, True, hue, serif=True)
+    date_x += brush.textbbox((0, 0), piece, font=face(55, True, True))[2] / SCALE
+text(12, 82, "Russian strikes kill 12 in Ukraine  ·  Pakistan mine siege ends  ·  Fort Hood gunman executed",
+     14, False, (211, 224, 237))
+block(780, 7, 1012, 81, NAVY_2, GOLD, 2, 6)
+text(896, 17, "34 stories", 20, True, GOLD, "mm", serif=True)
+text(896, 41, "6 continents + space", 11, False, PAPER, "mm")
+text(896, 60, "12 fields · all dated 5 Dec", 10, False, FADE, "mm")
 
 block(0, 96, 1024, 150, NAVY_2)
 block(0, 96, 94, 150, (9, 24, 43))
-label(7, 100, "Saturday", 10, True, GOLD)
-label(7, 114, "in", 10, False, FADE)
-label(7, 127, "numbers", 10, True, PAPER)
+text(7, 100, "Saturday", 10, True, RED)
+text(7, 114, "in", 10, False, FADE)
+text(7, 127, "numbers", 10, True, PAPER)
 figures = [
     ("12", "killed by Russian strikes in Ukraine", RED),
     ("8", "hostages killed at Pakistan mine", GOLD),
@@ -330,15 +395,13 @@ figures = [
 for i, (big, caption, tint) in enumerate(figures):
     fx = 104 + i * 184
     dot(fx + 9, 107, 9, tint)
-    label(fx + 9, 107, str(i + 1), 10, True, PAPER, "mm")
-    label(fx + 23, 100, big, 25, True, tint)
-    label(fx, 130, caption, 8, False, (215, 226, 237))
-
-# ---- the day in UTC ------------------------------------------------------
+    text(fx + 9, 107, str(i + 1), 10, True, PAPER, "mm")
+    text(fx + 23, 99, big, 26, True, tint, serif=True)
+    text(fx, 130, caption, 8, False, (215, 226, 237))
 
 block(0, 150, 1024, 185, PAPER)
-label(8, 153, "The day", 10, True, NAVY)
-label(8, 166, "in UTC", 10, True, NAVY)
+text(8, 153, "The day", 10, True, RED)
+text(8, 166, "in UTC", 10, True, BLUE)
 stroke([(90, 172), (1015, 172)], INK, 1)
 clock = [
     (175, "03:59", "Tianwen-2 touches asteroid", True),
@@ -351,31 +414,25 @@ clock = [
 for cx, when, what, above in clock:
     dot(cx, 172, 4, RED if above else TEAL, PAPER, 1)
     caption = when + "  " + what
-    span = brush.textbbox((0, 0), caption, font=font(9))[2] / SCALE
-    label(cx - span / 2, 152 if above else 177, caption, 9, False, INK)
+    span = brush.textbbox((0, 0), caption, font=face(9))[2] / SCALE
+    text(cx - span / 2, 152 if above else 177, caption, 9, False, INK)
 
-# ---- three lead stories --------------------------------------------------
+# ---- lead stories ---------------------------------------------------------
 
-def lead_ukraine(ix, iy, iw, ih):
-    art_ukraine(ix, iy, iw, ih)
-
-
-big_card(10, 188, 320, 198, lead_ukraine, RED, 1, "Ukraine · War", "CONFIRMED",
+big_card(10, 188, 320, 198, art_ukraine, RED, 1, "Ukraine · War", "CONFIRMED",
          "Russian strikes kill at least 12 across Ukraine",
          "Missiles hit Kyiv; the Kaniv dam on the Dnipro is shut to traffic. Four killed in Zaporizhzhia.",
          "Reuters · Al Jazeera", "Kyiv lacks Patriot missiles.")
-
 big_card(338, 188, 320, 198, art_mine, GOLD, 2, "Pakistan · Attack", "CONFIRMED",
          "Pakistan mine siege ends: 8 hostages dead",
          "All seven gunmen killed. Hostages included one Australian and two South Africans; BLF claimed the raid.",
-         "BBC · Reuters", "A big foreign mine is shut.",)
-
+         "BBC · Reuters", "A big foreign mine is shut.")
 big_card(666, 188, 320, 198, art_fort, TEAL, 3, "United States · Justice", "CONFIRMED",
          "Firing squad executes Fort Hood gunman",
          "Nidal Hasan killed 13 at the Texas base in 2009. First US military execution since 1961.",
          "Military Times · CBS", "Army's first since 1961.")
 
-# ---- ten illustrated secondary stories ----------------------------------
+# ---- ten secondary stories ------------------------------------------------
 
 brief_cards = [
     (4, "Gaza · Aid", "REPORTED", TEAL, art_flood,
@@ -402,94 +459,115 @@ brief_cards = [
 for index, item in enumerate(brief_cards):
     number, kicker, status, tint, art, headline, detail, source = item
     col, row = index % 5, index // 5
-    bx = 10 + col * 194
-    by = 390 + row * 188
-    small_card(bx, by, 188, 184, art, tint, number, kicker, status,
-               headline, detail, source)
+    small_card(10 + col * 194, 390 + row * 188, 188, 184,
+               art, tint, number, kicker, status, headline, detail, source)
 
-# ---- world map with thirteen story pins ---------------------------------
+# ---- geographically projected map ----------------------------------------
 
 block(10, 766, 395, 964, PANEL, RULE, 1, 9)
-label(20, 772, "Where it happened", 11, True, NAVY)
-label(385, 773, "13 pins · red = lead", 8, True, MUTED, "ra")
-block(20, 790, 385, 952, (205, 224, 233), radius=4)
-shape([(44, 818), (76, 806), (100, 820), (92, 852), (65, 866), (42, 848)], (216, 200, 166))
-shape([(93, 870), (116, 872), (126, 918), (105, 948), (85, 914)], (216, 200, 166))
-shape([(132, 812), (172, 800), (210, 820), (202, 844), (168, 850), (140, 838)], (209, 193, 160))
-shape([(172, 854), (212, 858), (222, 902), (198, 936), (178, 900)], (209, 193, 160))
-shape([(220, 802), (288, 798), (308, 828), (282, 848), (242, 838)], (209, 193, 160))
-shape([(270, 860), (306, 866), (300, 902), (272, 888)], (209, 193, 160))
-pin_spots = [
-    (252, 821, 1), (286, 833, 2), (70, 829, 3), (243, 837, 4),
-    (214, 875, 5), (260, 850, 6), (280, 826, 7), (181, 859, 8),
-    (98, 878, 9), (298, 819, 10), (219, 894, 11), (190, 806, 12),
-    (266, 855, 13),
-]
-for cx, cy, number in pin_spots:
-    dot(cx, cy, 8, RED if number <= 3 else NAVY, PAPER, 1)
-    label(cx, cy, str(number), 7, True, PAPER, "mm")
-label(22, 953, "Pins match story numbers · not to scale", 8, False, MUTED)
+text(20, 772, "Where it happened", 11, True, NAVY)
+text(385, 773, "pins = story numbers · red = lead", 8, True, MUTED, "ra")
+map_x0, map_y0, map_x1, map_y1 = 20, 790, 385, 952
+block(map_x0, map_y0, map_x1, map_y1, (205, 224, 233), radius=4)
 
-# ---- twenty-one sourced briefs ------------------------------------------
+
+def project(lon, lat):
+    return (map_x0 + (lon + 180) / 360 * (map_x1 - map_x0),
+            map_y0 + (84 - lat) / 144 * (map_y1 - map_y0))
+
+
+if os.path.exists(MAP_DATA):
+    with open(MAP_DATA, encoding="utf-8") as handle:
+        world = json.load(handle)
+    for feature in world["features"]:
+        geometry = feature["geometry"]
+        rings = ([geometry["coordinates"]] if geometry["type"] == "Polygon"
+                 else geometry["coordinates"])
+        for polygon in rings:
+            ring = polygon[0]
+            points = [project(a, b) for a, b in ring]
+            xs = [p[0] for p in points]
+            if max(xs) - min(xs) < 180:
+                shape(points, (216, 200, 166))
+else:
+    shape([(44, 818), (76, 806), (100, 820), (92, 852), (65, 866), (42, 848)], (216, 200, 166))
+    shape([(132, 812), (172, 800), (210, 820), (202, 844), (168, 850), (140, 838)], (216, 200, 166))
+    shape([(220, 802), (288, 798), (308, 828), (282, 848), (242, 838)], (216, 200, 166))
+
+pin_locs = [
+    (30.5, 50.4, 1), (62.3, 28.5, 2), (-97.7, 31.1, 3), (34.5, 31.5, 4),
+    (29.5, 12.5, 5), (46.7, 24.7, 6), (56.5, 26.5, 7), (-16.6, 13.4, 8),
+    (-69.5, 9.5, 9), (105.0, 35.0, 10), (32.3, 1.3, 11), (-0.1, 51.5, 12),
+    (54.4, 24.5, 13),
+]
+nudge = {4: (-7, 9), 6: (3, 11), 7: (8, -8), 13: (10, 5)}
+for lon, lat, number in pin_locs:
+    cx, cy = project(lon, lat)
+    dx, dy = nudge.get(number, (0, 0))
+    cx, cy = cx + dx, cy + dy
+    dot(cx, cy, 7, RED if number <= 3 else NAVY, PAPER, 1)
+    text(cx, cy, str(number), 7, True, PAPER, "mm")
+text(22, 953, "Pins match story numbers · not to scale", 8, False, MUTED)
+
+# ---- briefs ---------------------------------------------------------------
 
 block(403, 766, 1014, 964, NAVY, radius=9)
-label(413, 772, "Also on Saturday 5 December · 21 more sourced stories", 11, True, GOLD)
+text(413, 772, "Also on Saturday 5 December · 21 more sourced stories", 11, True, GOLD)
 shorts_left = [
-    "14 Bolivia Diesel strike in 6th day · Al Jazeera",
-    "15 Ukraine Zaporizhzhia strike kills 4 · Reuters",
-    "16 Saudi Missile hits Farasan pier · Coalition",
-    "17 Hormuz Tanker hit near Fujairah, 3 hurt · UKMTO",
-    "18 Iran Says US jet downed own F-16 · Reuters",
-    "19 Russia Claims 92 drones downed · MoD",
-    "20 Lebanon Hezbollah vows open-ended protests · Reuters",
-    "21 Qatar Guterres: Gaza 'punishment' · AP",
-    "22 Israel Ties Gaza exit to disarming · AP",
-    "23 Belgium De Wever calls new talks · Reuters",
-    "24 Tech AI labs warn on crypto weaknesses · AP",
+    "Bolivia  Diesel strike in 6th day · Al Jazeera",
+    "Ukraine  Zaporizhzhia strike kills 4 · Reuters",
+    "Saudi  Missile hits Farasan pier · Coalition",
+    "Hormuz  Tanker hit, 3 hurt · UKMTO",
+    "Iran  Says US jet downed own F-16 · Reuters",
+    "Russia  Claims 92 drones downed · MoD",
+    "Lebanon  Hezbollah vows open-ended protests · Reuters",
+    "Qatar  Guterres: Gaza 'punishment' · AP",
+    "Israel  Ties Gaza exit to disarming · AP",
+    "Belgium  De Wever calls new talks · Reuters",
+    "Tech  AI labs warn on crypto weaknesses · AP",
 ]
 shorts_right = [
-    "25 India SpiceJet grounds flights for 6 days · PTI",
-    "26 Vatican Pope's concert for the poor · CWR",
-    "27 Crypto Bitcoin at 2024 low · Reuters",
-    "28 US Court denies Hasan's final stay · ABC",
-    "29 US Mangione: 'certainly not a hero' · NPR",
-    "30 US Thousands march for slain chef · AP",
-    "31 Myanmar Monks rally against junta · AP",
-    "32 Nauru HIV tests for Fiji travellers · ABC",
-    "33 Afghanistan Kumar landslide kills 3 · Xinhua",
-    "34 Fr. Guiana Human-zoo burial · AP",
+    "India  SpiceJet grounds flights for 6 days · PTI",
+    "Vatican  Pope's concert for the poor · CWR",
+    "Crypto  Bitcoin at 2024 low · Reuters",
+    "US  Court denies Hasan's final stay · ABC",
+    "US  Mangione: 'certainly not a hero' · NPR",
+    "US  Thousands march for slain chef · AP",
+    "Myanmar  Monks rally against junta · AP",
+    "Nauru  HIV tests for Fiji travellers · ABC",
+    "Afghanistan  Kumar landslide kills 3 · Xinhua",
+    "Fr. Guiana  Human-zoo burial · AP",
 ]
 for column, entries in enumerate((shorts_left, shorts_right)):
     sx = 413 + column * 303
     for row, entry in enumerate(entries):
         sy = 790 + row * 16
-        head, rest = entry.split(" ", 2)[0], entry.split(" ", 2)[1]
-        remainder = entry.split(" ", 2)[2]
+        number = 14 + row + column * 11
+        head, rest = entry.split(" ", 1)
         dot(sx + 3, sy + 4, 3, GOLD if column == 0 else TEAL)
-        label(sx + 11, sy, head + " " + rest, 10, True, GOLD if column == 0 else (119, 203, 198))
-        label(sx + 56, sy, remainder, 10, False, (206, 218, 233))
+        text(sx + 11, sy, str(number) + " " + head, 10, True,
+             GOLD if column == 0 else (119, 203, 198))
+        text(sx + 88, sy, rest, 10, False, (206, 218, 233))
 
-# ---- date screen and status key -----------------------------------------
+# ---- editorial screen and key --------------------------------------------
 
 block(10, 966, 1014, 982, (250, 226, 221), radius=3)
-label(18, 967, "Date check · not 5 Dec", 8, True, RED, "lm")
-label(154, 968,
-      "Fujian fire 4 Dec · US F-16 crash 4 Dec · Nigeria Plateau 3–4 Dec · Sydney heat 4 Dec · Greek attack 4 Dec · Mauritania boat 1 Dec",
-      7, False, INK, "lm")
+text(18, 967, "Date check · not 5 Dec", 9, True, RED, "lm")
+text(154, 968,
+     "Fujian fire 4 Dec · US F-16 crash 4 Dec · Nigeria Plateau 3–4 Dec · Sydney heat 4 Dec · Greek cyberattack 4 Dec · Mauritania boat 1 Dec",
+     9, False, INK, "lm")
 
 block(0, 984, 1024, 1024, NAVY)
 tag(12, 993, "CONFIRMED", TEAL, width=74)
-label(91, 997, "2+ outlets", 9, False, FADE)
+text(91, 997, "2+ outlets", 9, False, FADE)
 tag(175, 993, "OFFICIAL", BLUE, width=66)
-label(246, 997, "gov't / army", 9, False, FADE)
+text(246, 997, "gov't / army", 9, False, FADE)
 tag(332, 993, "REPORTED", GOLD, width=72)
-label(409, 997, "one outlet", 9, False, FADE)
+text(409, 997, "one outlet", 9, False, FADE)
 tag(487, 993, "CLAIM", RED, width=48)
-label(540, 997, "unverified", 9, False, FADE)
-label(1012, 997, "A record, not a forecast: compiled 6 Dec from 5 Dec reports",
-      9, False, GOLD, "ra")
-
-# ---- finalise ------------------------------------------------------------
+text(540, 997, "unverified", 9, False, FADE)
+text(1012, 997, "A record, not a forecast: compiled 6 Dec from 5 Dec reports",
+     9, False, GOLD, "ra")
 
 front = surface.resize((1024, 1024), Image.Resampling.LANCZOS)
 palette = front.quantize(colors=256, method=Image.Quantize.MEDIANCUT,

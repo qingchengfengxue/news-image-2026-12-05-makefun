@@ -310,41 +310,46 @@ def art_pole(x, y, w, h):
 
 def big_card(x, y, w, h, art, accent, number, kicker, status,
              headline, detail, source, why):
-    art(x + 8, y + 8, w - 16, 70)
-    tag(x + w - 78, y + 12, status, accent, width=68)
-    dot(x + 18, y + 81, 9, accent)
-    text(x + 18, y + 81, str(number), 10, True, PAPER, "mm")
-    text(x + 32, y + 75, kicker, 11, True, accent)
-    top = y + 91
-    for row in lines_of(headline, face(21, True, True), w - 20)[:2]:
-        text(x + 10, top, row, 21, True, INK, serif=True)
+    art(x + 8, y + 8, w - 16, 78)
+    dot(x + 18, y + 91, 9, accent)
+    text(x + 18, y + 91, str(number), 10, True, PAPER, "mm")
+    text(x + 32, y + 85, kicker, 11, True, accent, serif=True)
+    top = y + 101
+    for row in lines_of(headline, face(20, True, True), w - 20)[:2]:
+        text(x + 10, top, row, 20, True, INK, serif=True)
         top += 22
-    para(x + 10, top + 1, detail, w - 20, 10, DARK, True, gap=1)
-    block(x + 8, y + h - 36, x + w - 8, y + h - 19, PEACH, radius=3)
-    text(x + 12, y + h - 33, "Why it matters  ", 10, True, RED)
-    text(x + 94, y + h - 33, why, 10, True, INK)
-    text(x + 10, y + h - 14, source, 9, True, DARK)
+    para(x + 10, top + 1, detail, w - 20, 11, DARK, False, gap=1)
+    block(x + 8, y + h - 37, x + w - 8, y + h - 19, PEACH, radius=3)
+    text(x + 12, y + h - 34, "Why it matters  ", 10, True, RED)
+    text(x + 94, y + h - 34, why, 10, False, INK)
+    text(x + 10, y + h - 13, source, 9, True, DARK)
 
 
 def small_card(x, y, w, h, art, accent, number, kicker,
-               headline, detail, source):
+               headline, detail, source, status):
+    # Champion recipe: full illustrated scene + a red EVENT tag and a green/
+    # blue/purple SOURCE tag inside the art, then a serif headline and a
+    # regular-weight detail line (hierarchy, not everything bold).
     global brush
-    scene_w, scene_h = w - 14, 70
+    scene_w, scene_h = w - 14, 74
     tile = Image.new("RGB", (px(scene_w), px(scene_h)), PAPER)
     main_brush = brush
     brush = ImageDraw.Draw(tile)
     art(0, 0, scene_w, scene_h)
     brush = main_brush
     surface.paste(tile, (px(x + 7), px(y + 7)))
-    dot(x + 16, y + 82, 8, accent)
-    text(x + 16, y + 82, str(number), 10, True, PAPER, "mm")
-    text(x + 28, y + 76, kicker, 11, True, accent)
-    top = y + 91
-    for row in lines_of(headline, face(20, True, True), w - 18)[:2]:
-        text(x + 9, top, row, 20, True, INK, serif=True)
-        top += 21
-    para(x + 9, top + 1, detail, w - 18, 11, DARK, True, gap=1)
-    text(x + 9, y + h - 14, source, 10, True, accent)
+    status_color = {"CONFIRMED": GREEN, "OFFICIAL": BLUE,
+                    "REPORTED": GOLD, "CLAIM": PURPLE}[status]
+    tag(x + w - 71, y + 55, status, status_color, width=63, size=7)
+    dot(x + 16, y + 86, 8, accent)
+    text(x + 16, y + 86, str(number), 10, True, PAPER, "mm")
+    text(x + 28, y + 80, kicker, 10, True, accent, serif=True)
+    top = y + 95
+    for row in lines_of(headline, face(15, True, True), w - 18)[:2]:
+        text(x + 9, top, row, 15, True, INK, serif=True)
+        top += 17
+    para(x + 9, top + 1, detail, w - 18, 10, DARK, False, gap=1)
+    text(x + 9, y + h - 13, source, 9, True, MUTED)
 
 
 # ---- masthead ------------------------------------------------------------
@@ -419,31 +424,31 @@ big_card(666, 188, 320, 198, art_fort, TEAL, 3, "United States · Justice", "CON
 
 brief_cards = [
     (4, "Gaza · Aid", TEAL, art_flood,
-     "Storms flood Gaza camps", "570 meningitis cases", "WHO · Al Jazeera"),
+     "Storms flood Gaza camps", "570 meningitis cases since Oct.", "WHO · Al Jazeera", "REPORTED"),
     (5, "Sudan · War", RED, art_wedding,
-     "Sudan drone strike kills 35", "Wedding guests among dead", "Radio Tamazuj · Reuters"),
+     "Sudan drone strike kills 35", "Wedding guests among the dead.", "Radio Tamazuj · Reuters", "CONFIRMED"),
     (6, "Saudi · Yemen", BLUE, art_missile,
-     "Saudis down Houthi missile", "Aimed at Riyadh; drone down", "Coalition · Gulf News"),
+     "Saudis down Houthi missile", "Aimed at Riyadh; a drone fell too.", "Coalition · Gulf News", "OFFICIAL"),
     (7, "Iran · Gulf", PURPLE, art_tankers,
-     "Iran says 5 tankers hit", "East of Hormuz; unverified", "IRGC · Reuters"),
+     "Iran says 5 tankers hit", "East of Hormuz; no ship named.", "IRGC · Reuters", "CLAIM"),
     (8, "Gambia · Vote", GREEN, art_marbles,
-     "Gambia votes with marbles", "Barrow seeks third term", "IEC · Al Jazeera"),
+     "Gambia votes with marbles", "Barrow seeks a third term.", "IEC · Al Jazeera", "CONFIRMED"),
     (9, "Venezuela · Politics", BLUE, art_convoy,
-     "Machado convoy stoned", "No injuries near shrine", "Reuters"),
+     "Stones hit Machado convoy", "No injuries near the shrine.", "Reuters", "CONFIRMED"),
     (10, "China · Space", NAVY_2, art_probe,
-     "Tianwen-2 asteroid sample", "Touched asteroid at 03:59", "CNSA · Xinhua"),
+     "Tianwen-2 gets rock sample", "Touched Kamo'oalewa at 03:59.", "CNSA · Xinhua", "OFFICIAL"),
     (11, "Uganda · Roads", GOLD, art_bus,
-     "Bus crash kills 10 in Uganda", "Six more injured", "Reuters · Xinhua"),
+     "Bus crash kills 10 in Uganda", "Six more injured in Kassanda.", "Reuters · Xinhua", "CONFIRMED"),
     (12, "England · Football", GREEN, art_football,
-     "Chelsea beat Liverpool 3-0", "Liverpool down to ten", "AP · BBC Sport"),
+     "Chelsea beat Liverpool 3-0", "Liverpool had a man sent off.", "AP · BBC Sport", "CONFIRMED"),
     (13, "Abu Dhabi · F1", RED, art_pole,
-     "Hadjar takes first F1 pole", "Red Bull starts first", "F1 · Reuters"),
+     "Hadjar takes first F1 pole", "Red Bull starts the finale first.", "F1 · Reuters", "CONFIRMED"),
 ]
 for index, item in enumerate(brief_cards):
-    number, kicker, tint, art, headline, detail, source = item
+    number, kicker, tint, art, headline, detail, source, status = item
     col, row = index % 5, index // 5
     small_card(10 + col * 194, 390 + row * 188, 188, 184,
-               art, tint, number, kicker, headline, detail, source)
+               art, tint, number, kicker, headline, detail, source, status)
 
 # ---- geographically projected map ----------------------------------------
 

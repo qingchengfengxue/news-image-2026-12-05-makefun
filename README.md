@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/news-image-20261205/qingchengfengxue/news-image-2026-12-05-makefun/rank.svg)](https://make.fun/bounty/news-image-20261205/leaderboard)
 [![reward](https://make.fun/badge/news-image-20261205/qingchengfengxue/news-image-2026-12-05-makefun/reward.svg)](https://make.fun/bounty/news-image-20261205)
 
-A 1024x1024 editorial front page summing up Saturday 5 December 2026: a giant serif masthead, five headline figures, a six-event UTC timeline, three short lead stories with WHY IT MATTERS context, thirteen illustrated scenes each with a red event tag and a source-status tag, a geographically projected 13-pin world map, 21 sourced briefs, an explicit DATE CHECK screen for earlier-dated stories, and a source-status legend. Thirty-four stories in total, checked against contemporary reporting. The v9 layout keeps the best-scoring newspaper hierarchy: cream newsprint palette, detailed illustrations, serif masthead and headlines, regular-weight detail copy, and a two-badge system (event + source status) on every card.
+A 1024x1024 editorial front page summing up Saturday 5 December 2026: a giant serif masthead, five headline figures, a six-event UTC timeline, three short lead stories with WHY IT MATTERS context, thirteen illustrated scenes each with a red event tag and a source-status tag, a geographically projected 13-pin world map, 21 sourced briefs, an explicit DATE CHECK screen for earlier-dated stories, and a source-status legend. Thirty-four stories in total, checked against contemporary reporting. The v10 layout keeps the best-scoring newspaper hierarchy: cream newsprint palette, framed cards in a crisp grid, detailed illustrations, serif masthead and headlines, regular-weight detail copy, and a two-badge system (event + source status) on every card.
 
 ## Run it
 
@@ -19,7 +19,7 @@ The entrypoint deterministically copies `entry.png` to `/output/entry.png`. To r
 python make_image.py
 ```
 
-The artwork is drawn at 2048x2048, reduced to 1024x1024 and saved as a true-colour RGB PNG (about 527 KB, well under the 1 MiB limit). No 256-colour quantisation is used: that step caused banding and soft edges when the image was zoomed. On top of the session-best v8, v9 makes three champion-fidelity fixes: the five headline figures are large italic serif numbers, source-status colours are consistent between each card and the bottom legend (CONFIRMED teal, OFFICIAL blue, REPORTED gold, CLAIM purple), and the date-check strip is dark navy with a red label for high contrast. Illustration detail, type hierarchy, badge wording and dense editorial balance are otherwise unchanged.
+The artwork is drawn at 2048x2048, reduced to 1024x1024 and saved as a true-colour RGB PNG (about 531 KB, well under the 1 MiB limit). No 256-colour quantisation is used: that step caused banding and soft edges when the image was zoomed. On top of the session-best v9, v10 makes one change: a thin light frame around each of the thirteen cards so the page reads as a crisp newspaper grid. The italic headline figures, consistent status colours between cards and legend, dark date-check strip, illustration detail, type hierarchy, badge wording and dense editorial balance are otherwise unchanged.
 
 ---
 

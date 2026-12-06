@@ -1,11 +1,11 @@
-"""Ninth draft of the 5 December 2026 world-news front page.
+"""Tenth draft of the 5 December 2026 world-news front page.
 
-Editorial target: keep the page that scored a session best (983,537), then
-make only three champion-fidelity fixes: italic serif headline figures, one
-consistent status colour for each card and its legend, and a dark date-check
-strip. Illustration detail, type hierarchy, density and true-colour RGB
-output stay unchanged.  Drawn at 2048x2048 and reduced with LANCZOS; no
-external artwork.
+Editorial target: keep the page that scored a session best (985,492), then
+make one single change: a thin light frame around each of the thirteen cards
+so the page reads as a crisp newspaper grid, as the leading entry does.
+Everything else — italic figures, consistent status colours, dark date-check
+strip, illustration detail, type hierarchy, density and true-colour RGB —
+stays unchanged.  Drawn at 2048x2048 and reduced with LANCZOS; no external art.
 """
 
 import json
@@ -342,6 +342,7 @@ def art_pole(x, y, w, h):
 
 def big_card(x, y, w, h, art, accent, number, kicker, status,
              headline, detail, source, why):
+    block(x, y, x + w, y + h, PANEL, RULE, 1, 3)
     art(x + 8, y + 8, w - 16, 58)
     dot(x + 18, y + 71, 9, accent)
     text(x + 18, y + 71, str(number), 10, True, PAPER, "mm")
@@ -361,6 +362,7 @@ def big_card(x, y, w, h, art, accent, number, kicker, status,
 def small_card(x, y, w, h, art, accent, number, kicker, status,
                headline, detail, source):
     global brush
+    block(x, y, x + w, y + h, PANEL, RULE, 1, 3)
     scene_w, scene_h = w - 14, 56
     tile = Image.new("RGB", (px(scene_w), px(scene_h)), PAPER)
     main_brush = brush

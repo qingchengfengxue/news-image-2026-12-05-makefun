@@ -1,11 +1,11 @@
-"""Tenth draft of the 5 December 2026 world-news front page.
+"""Eleventh draft of the 5 December 2026 world-news front page.
 
-Editorial target: keep the page that scored a session best (985,492), then
-make one single change: a thin light frame around each of the thirteen cards
-so the page reads as a crisp newspaper grid, as the leading entry does.
-Everything else — italic figures, consistent status colours, dark date-check
-strip, illustration detail, type hierarchy, density and true-colour RGB —
-stays unchanged.  Drawn at 2048x2048 and reduced with LANCZOS; no external art.
+Editorial target: return to the unframed v9 page that scored a session best
+(985,492 initial / 986,270 leaderboard), then make only one champion-fidelity
+fix: the five headline figures sit on a light newsprint band with dark captions,
+matching the leading entry. Illustration detail, type hierarchy, density,
+status colours, dark date-check strip and true-colour RGB output stay unchanged.
+Drawn at 2048x2048 and reduced with LANCZOS; no external artwork.
 """
 
 import json
@@ -342,7 +342,6 @@ def art_pole(x, y, w, h):
 
 def big_card(x, y, w, h, art, accent, number, kicker, status,
              headline, detail, source, why):
-    block(x, y, x + w, y + h, PANEL, RULE, 1, 3)
     art(x + 8, y + 8, w - 16, 58)
     dot(x + 18, y + 71, 9, accent)
     text(x + 18, y + 71, str(number), 10, True, PAPER, "mm")
@@ -362,7 +361,6 @@ def big_card(x, y, w, h, art, accent, number, kicker, status,
 def small_card(x, y, w, h, art, accent, number, kicker, status,
                headline, detail, source):
     global brush
-    block(x, y, x + w, y + h, PANEL, RULE, 1, 3)
     scene_w, scene_h = w - 14, 56
     tile = Image.new("RGB", (px(scene_w), px(scene_h)), PAPER)
     main_brush = brush
@@ -398,11 +396,10 @@ text(896, 17, "34 stories", 20, True, GOLD, "mm", serif=True)
 text(896, 41, "6 continents + space", 11, False, PAPER, "mm")
 text(896, 60, "12 fields · all dated 5 Dec", 10, False, FADE, "mm")
 
-block(0, 96, 1024, 150, NAVY_2)
-block(0, 96, 94, 150, (9, 24, 43))
+block(0, 96, 1024, 150, PAPER)
 text(7, 100, "Saturday", 10, True, RED)
-text(7, 114, "in", 10, False, FADE)
-text(7, 127, "numbers", 10, True, PAPER)
+text(7, 114, "in", 10, False, MUTED)
+text(7, 127, "numbers", 10, True, INK)
 figures = [
     ("12", "killed by Russian strikes in Ukraine", RED),
     ("8", "hostages killed at Pakistan mine", GOLD),
@@ -415,7 +412,7 @@ for i, (big, caption, tint) in enumerate(figures):
     dot(fx + 9, 107, 9, tint)
     text(fx + 9, 107, str(i + 1), 10, True, PAPER, "mm")
     text(fx + 23, 98, big, 29, True, tint, serif=True, italic=True)
-    text(fx, 130, caption, 8, False, (215, 226, 237))
+    text(fx, 130, caption, 8, False, INK)
 
 block(0, 150, 1024, 185, PAPER)
 text(8, 153, "The day", 10, True, RED)

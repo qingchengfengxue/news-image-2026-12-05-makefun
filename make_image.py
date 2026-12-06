@@ -1,11 +1,11 @@
-"""Eighth draft of the 5 December 2026 world-news front page.
+"""Ninth draft of the 5 December 2026 world-news front page.
 
-Editorial target: keep the calm, clearly tiered newspaper page that scored
-best in this session, then make only two champion-fidelity fixes: move the
-large-card source badge beside the source line, and save the final 1024px
-image as true-colour RGB so a 250% zoom stays clean.  The illustration detail,
-type hierarchy, badge wording and dense editorial balance stay on the v2
-baseline.  Drawn at 2048x2048 and reduced with LANCZOS; no external artwork.
+Editorial target: keep the page that scored a session best (983,537), then
+make only three champion-fidelity fixes: italic serif headline figures, one
+consistent status colour for each card and its legend, and a dark date-check
+strip. Illustration detail, type hierarchy, density and true-colour RGB
+output stay unchanged.  Drawn at 2048x2048 and reduced with LANCZOS; no
+external artwork.
 """
 
 import json
@@ -21,6 +21,7 @@ SANS = "C:/Windows/Fonts/segoeui.ttf"
 SANS_BOLD = "C:/Windows/Fonts/segoeuib.ttf"
 SERIF = "C:/Windows/Fonts/georgia.ttf"
 SERIF_BOLD = "C:/Windows/Fonts/georgiab.ttf"
+SERIF_ITALIC = "C:/Windows/Fonts/georgiai.ttf"
 
 NAVY = (13, 30, 52)
 NAVY_2 = (23, 50, 79)
@@ -48,8 +49,11 @@ def px(value):
     return int(round(value * SCALE))
 
 
-def face(size, heavy=False, serif=False):
-    path = (SERIF_BOLD if heavy else SERIF) if serif else (SANS_BOLD if heavy else SANS)
+def face(size, heavy=False, serif=False, italic=False):
+    if italic:
+        path = SERIF_ITALIC
+    else:
+        path = (SERIF_BOLD if heavy else SERIF) if serif else (SANS_BOLD if heavy else SANS)
     return ImageFont.truetype(path, px(size))
 
 
@@ -62,8 +66,9 @@ def block(x0, y0, x1, y1, fill=None, outline=None, width=1, radius=0):
         brush.rectangle(bounds, fill=fill, outline=outline, width=px(width))
 
 
-def text(x, y, value, size=10, heavy=False, color=INK, anchor=None, serif=False):
-    brush.text((px(x), px(y)), value, font=face(size, heavy, serif),
+def text(x, y, value, size=10, heavy=False, color=INK, anchor=None,
+         serif=False, italic=False):
+    brush.text((px(x), px(y)), value, font=face(size, heavy, serif, italic),
                fill=color, anchor=anchor)
 
 
@@ -118,7 +123,7 @@ def tag(x, y, value, color, width=None, size=8):
 def status_color(status):
     """Source-state colours must match the legend, not the story accent."""
     return {
-        "CONFIRMED": GREEN,
+        "CONFIRMED": TEAL,
         "OFFICIAL": BLUE,
         "REPORTED": GOLD,
         "CLAIM": PURPLE,
@@ -407,7 +412,7 @@ for i, (big, caption, tint) in enumerate(figures):
     fx = 104 + i * 184
     dot(fx + 9, 107, 9, tint)
     text(fx + 9, 107, str(i + 1), 10, True, PAPER, "mm")
-    text(fx + 23, 99, big, 26, True, tint, serif=True)
+    text(fx + 23, 98, big, 29, True, tint, serif=True, italic=True)
     text(fx, 130, caption, 8, False, (215, 226, 237))
 
 block(0, 150, 1024, 185, PAPER)
@@ -562,11 +567,12 @@ for column, entries in enumerate((shorts_left, shorts_right)):
 
 # ---- editorial screen and key --------------------------------------------
 
-block(10, 966, 1014, 982, (250, 226, 221), radius=3)
-text(18, 967, "Date check · not 5 Dec", 9, True, RED, "lm")
+block(10, 966, 1014, 982, NAVY, radius=3)
+block(14, 968, 148, 980, RED, radius=2)
+text(81, 974, "Date check · not 5 Dec", 9, True, PAPER, "mm")
 text(154, 968,
      "Fujian fire 4 Dec · US F-16 crash 4 Dec · Nigeria Plateau 3–4 Dec · Sydney heat 4 Dec · Greek cyberattack 4 Dec · Mauritania boat 1 Dec",
-     9, False, INK, "lm")
+     9, False, (223, 232, 241), "lm")
 
 block(0, 984, 1024, 1024, NAVY)
 tag(12, 993, "CONFIRMED", TEAL, width=74)
@@ -575,7 +581,7 @@ tag(175, 993, "OFFICIAL", BLUE, width=66)
 text(246, 997, "gov't / army", 9, False, FADE)
 tag(332, 993, "REPORTED", GOLD, width=72)
 text(409, 997, "one outlet", 9, False, FADE)
-tag(487, 993, "CLAIM", RED, width=48)
+tag(487, 993, "CLAIM", PURPLE, width=48)
 text(540, 997, "unverified", 9, False, FADE)
 text(1012, 997, "A record, not a forecast: compiled 6 Dec from 5 Dec reports",
      9, False, GOLD, "ra")
